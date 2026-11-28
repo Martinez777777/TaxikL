@@ -10,6 +10,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: content
+    description: Public website content
+  - name: admin
+    description: Website administration
 paths:
   /healthz:
     get:
@@ -24,6 +28,131 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /content/{locale}:
+    get:
+      operationId: getPublicContent
+      tags: [content]
+      summary: Get translated public website content
+      parameters:
+        - name: locale
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Locale"
+      responses:
+        "200":
+          description: Website content for the selected language
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteContent"
+        "400":
+          description: Unsupported language
+  /admin/session:
+    get:
+      operationId: getAdminSession
+      tags: [admin]
+      summary: Check administrator login state
+      responses:
+        "200":
+          description: Current administrator session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+  /admin/login:
+    post:
+      operationId: adminLogin
+      tags: [admin]
+      summary: Sign in to website administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Login result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          description: Incorrect password
+  /admin/logout:
+    post:
+      operationId: adminLogout
+      tags: [admin]
+      summary: Sign out of website administration
+      responses:
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+  /admin/content:
+    get:
+      operationId: getAdminContent
+      tags: [admin]
+      summary: Load all website translations for editing
+      responses:
+        "200":
+          description: All website content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentBundle"
+        "401":
+          description: Sign-in required
+    put:
+      operationId: saveAdminContent
+      tags: [admin]
+      summary: Save all website text and settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentBundle"
+      responses:
+        "200":
+          description: Saved website content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentBundle"
+        "401":
+          description: Sign-in required
+        "403":
+          description: Change the temporary password before editing
+  /admin/password:
+    post:
+      operationId: changeAdminPassword
+      tags: [admin]
+      summary: Change administrator password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required: [success]
+        "400":
+          description: Invalid current or new password
+        "401":
+          description: Sign-in required
 components:
   schemas:
     HealthStatus:
@@ -33,4 +162,268 @@ components:
           type: string
       required:
         - status
+    Locale:
+      type: string
+      enum: [sk, en, de, uk]
+    BenefitItem:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+      required: [title, description]
+    ServiceItem:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+      required: [title, description]
+    FaqItem:
+      type: object
+      properties:
+        question:
+          type: string
+        answer:
+          type: string
+      required: [question, answer]
+    PromiseItem:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+      required: [title, description]
+    SiteContent:
+      type: object
+      properties:
+        brandName:
+          type: string
+        location:
+          type: string
+        topServiceLabel:
+          type: string
+        topAvailability:
+          type: string
+        navAbout:
+          type: string
+        navServices:
+          type: string
+        navGallery:
+          type: string
+        navContact:
+          type: string
+        navCall:
+          type: string
+        heroEyebrow:
+          type: string
+        heroTitle:
+          type: string
+        heroText:
+          type: string
+        heroImage:
+          type: string
+        primaryCta:
+          type: string
+        secondaryCta:
+          type: string
+        heroCaption:
+          type: string
+        heroTrust:
+          type: array
+          items:
+            type: string
+        aboutTitle:
+          type: string
+        aboutText:
+          type: string
+        aboutSectionLabel:
+          type: string
+        aboutEyebrow:
+          type: string
+        aboutSignature:
+          type: string
+        benefitsTitle:
+          type: string
+        benefits:
+          type: array
+          items:
+            $ref: "#/components/schemas/BenefitItem"
+        benefitsSectionLabel:
+          type: string
+        benefitFooter:
+          type: string
+        promiseItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/PromiseItem"
+        servicesTitle:
+          type: string
+        servicesSectionLabel:
+          type: string
+        servicesIntro:
+          type: string
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceItem"
+        galleryTitle:
+          type: string
+        gallerySectionLabel:
+          type: string
+        galleryIntro:
+          type: string
+        galleryCaptions:
+          type: array
+          items:
+            type: string
+        galleryImages:
+          type: array
+          items:
+            type: string
+        closingQuote:
+          type: string
+        closingQuoteEmphasis:
+          type: string
+        contactTitle:
+          type: string
+        contactText:
+          type: string
+        faqSectionLabel:
+          type: string
+        contactSectionLabel:
+          type: string
+        contactAreaLabel:
+          type: string
+        mapLink:
+          type: string
+        phone:
+          type: string
+        email:
+          type: string
+        serviceArea:
+          type: string
+        faqTitle:
+          type: string
+        faqs:
+          type: array
+          items:
+            $ref: "#/components/schemas/FaqItem"
+        footerNote:
+          type: string
+        footerBrand:
+          type: string
+        adminLinkLabel:
+          type: string
+        seoTitle:
+          type: string
+        seoDescription:
+          type: string
+        seoKeywords:
+          type: string
+        ogImage:
+          type: string
+        facebookUrl:
+          type: string
+        instagramUrl:
+          type: string
+      required:
+        - brandName
+        - location
+        - topServiceLabel
+        - topAvailability
+        - navAbout
+        - navServices
+        - navGallery
+        - navContact
+        - navCall
+        - heroEyebrow
+        - heroTitle
+        - heroText
+        - heroImage
+        - primaryCta
+        - secondaryCta
+        - heroCaption
+        - heroTrust
+        - aboutTitle
+        - aboutText
+        - aboutSectionLabel
+        - aboutEyebrow
+        - aboutSignature
+        - benefitsTitle
+        - benefits
+        - benefitsSectionLabel
+        - benefitFooter
+        - promiseItems
+        - servicesTitle
+        - servicesSectionLabel
+        - servicesIntro
+        - services
+        - galleryTitle
+        - gallerySectionLabel
+        - galleryIntro
+        - galleryCaptions
+        - galleryImages
+        - closingQuote
+        - closingQuoteEmphasis
+        - contactTitle
+        - contactText
+        - faqSectionLabel
+        - contactSectionLabel
+        - contactAreaLabel
+        - mapLink
+        - phone
+        - email
+        - serviceArea
+        - faqTitle
+        - footerBrand
+        - adminLinkLabel
+        - faqs
+        - footerNote
+        - seoTitle
+        - seoDescription
+        - seoKeywords
+        - ogImage
+        - facebookUrl
+        - instagramUrl
+    ContentBundle:
+      type: object
+      properties:
+        sk:
+          $ref: "#/components/schemas/SiteContent"
+        en:
+          $ref: "#/components/schemas/SiteContent"
+        de:
+          $ref: "#/components/schemas/SiteContent"
+        uk:
+          $ref: "#/components/schemas/SiteContent"
+      required: [sk, en, de, uk]
+    AdminLoginInput:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+      required: [password]
+    AdminSession:
+      type: object
+      properties:
+        authenticated:
+          type: boolean
+        passwordChangeRequired:
+          type: boolean
+      required: [authenticated, passwordChangeRequired]
+    ChangePasswordInput:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+        newPassword:
+          type: string
+          minLength: 8
+      required: [currentPassword, newPassword]
 

@@ -1,0 +1,12 @@
+Options -Indexes
+RewriteEngine On
+
+# Keep the PHP API separate from the frontend's single-page route fallback.
+RewriteRule ^api/index\.php$ - [L]
+RewriteRule ^api(?:/.*)?$ api/index.php [QSA,L]
+
+# Let Apache serve built assets directly; send page routes to the React app.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+RewriteRule ^ index.html [L]

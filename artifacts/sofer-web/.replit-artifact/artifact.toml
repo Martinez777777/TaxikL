@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Osobný šofér"
+description = "Multilingual chauffeur service website with a secure content admin, editable sections, contact details, FAQs, and local search metadata, prepared for MariaDB hosting."
+version = "1.0.0"
+id = "artifacts/sofer-web"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21266
+
+[services.development]
+run = "pnpm --filter @workspace/sofer-web run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sofer-web", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/sofer-web/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21266"
+BASE_PATH = "/"
