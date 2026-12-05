@@ -16,8 +16,19 @@ export interface SiteStore {
 }
 
 export async function getSiteStore(): Promise<SiteStore> {
-  if (process.env.DB_CLIENT?.toLowerCase() === "mariadb") {
+  if (
+    process.env.DB_CLIENT?.toLowerCase() === "mariadb" ||
+    process.env.MARIADB_URL ||
+    process.env.MYSQL_HOST
+  ) {
     return import("./mariadb-store");
   }
-  return import("./postgres-store");
+  if (process.env.DATABASE_URL) {
+    return import("./postgres-store");
+  }
+  try {
+    return await import("./sqlite-store");
+  } catch {
+    return import("./memory-store");
+  }
 }

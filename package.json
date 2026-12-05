@@ -2,18 +2,39 @@
   "name": "workspace",
   "version": "0.0.0",
   "license": "MIT",
+  "workspaces": [
+    "artifacts/*",
+    "lib/*",
+    "scripts"
+  ],
   "scripts": {
-    "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
-    "build": "pnpm run typecheck && pnpm -r --if-present run build",
+    "dev": "tsx server.ts",
+    "build": "npm run typecheck && npm run build --workspace=@workspace/sofer-web && npm run build --workspace=@workspace/api-server",
+    "start": "NODE_ENV=production tsx server.ts",
+    "lint": "npm run typecheck",
     "typecheck:libs": "tsc --build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
+    "typecheck": "npm run typecheck:libs && npm run typecheck --workspaces --if-present"
   },
   "private": true,
   "dependencies": {
-    "@replit/connectors-sdk": "^0.7.0"
+    "@types/bcryptjs": "^2.4.6",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "pino": "^9.14.0",
+    "pino-http": "^10.5.0"
   },
   "devDependencies": {
+    "@types/node": "^25.3.3",
     "prettier": "^3.9.10",
-    "typescript": "~5.9.3"
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.2"
+  },
+  "overrides": {
+    "zod": "^4.6.6",
+    "esbuild": "0.28.2",
+    "js-yaml": "4.3.2"
   }
 }

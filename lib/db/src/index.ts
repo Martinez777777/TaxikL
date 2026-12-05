@@ -4,14 +4,38 @@ import * as schema from "./schema";
 
 const { Pool } = pg;
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
+let pool: pg.Pool | null = null;
+let db: ReturnType<typeof drizzle<typeof schema>>;
+
+if (process.env.DATABASE_URL) {
+  try {
+    pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    db = drizzle(pool, { schema });
+  } catch {
+    console.warn("[AI Studio] Database connection failed — using mock");
+    db = new Proxy({} as ReturnType<typeof drizzle<typeof schema>>, {
+      get: () => () => [],
+    });
+  }
+} else {
+  console.warn("[AI Studio] DATABASE_URL not set — using mock db");
+  const noOp = {
+    findMany: async () => [],
+    findFirst: async () => null,
+    findUnique: async () => null,
+    create: async (d: { data?: unknown }) => d?.data ?? {},
+    update: async (d: { data?: unknown }) => d?.data ?? {},
+    delete: async () => ({}),
+  };
+  db = new Proxy({} as ReturnType<typeof drizzle<typeof schema>>, {
+    get: (_, prop) =>
+      prop === "query"
+        ? new Proxy({}, { get: () => noOp })
+        : async () => [],
+  });
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle(pool, { schema });
+export { pool, db };
 
 export * from "./schema";
 export { and, eq, gt, lt } from "drizzle-orm";

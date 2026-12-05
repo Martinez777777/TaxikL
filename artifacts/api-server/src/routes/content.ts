@@ -18,6 +18,7 @@ import {
   scryptSync,
   timingSafeEqual,
 } from "node:crypto";
+import bcrypt from "bcryptjs";
 import type { Request, RequestHandler } from "express";
 import { defaultContent } from "../lib/default-content";
 import { getSiteStore } from "../lib/site-store";
@@ -35,6 +36,17 @@ function hashPassword(password: string): string {
 }
 
 function verifyPassword(password: string, stored: string): boolean {
+  if (
+    stored.startsWith("$2y$") ||
+    stored.startsWith("$2b$") ||
+    stored.startsWith("$2a$")
+  ) {
+    const normalized = stored.startsWith("$2y$")
+      ? `$2b$${stored.slice(4)}`
+      : stored;
+    return bcrypt.compareSync(password, normalized);
+  }
+
   const [algorithm, salt, expectedHex] = stored.split("$");
   if (algorithm !== "scrypt" || !salt || !expectedHex) return false;
 
@@ -142,8 +154,16 @@ router.post("/admin/login", async (req, res): Promise<void> => {
   );
   res.cookie(cookieName, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+    secure:
+      req.secure ||
+      req.headers["x-forwarded-proto"] === "https" ||
+      process.env.NODE_ENV === "production",
+    sameSite:
+      req.secure ||
+      req.headers["x-forwarded-proto"] === "https" ||
+      process.env.NODE_ENV === "production"
+        ? "none"
+        : "lax",
     path: "/",
     maxAge: sessionDurationMs,
   });
@@ -163,8 +183,16 @@ router.post("/admin/logout", async (req, res): Promise<void> => {
   }
   res.clearCookie(cookieName, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+    secure:
+      req.secure ||
+      req.headers["x-forwarded-proto"] === "https" ||
+      process.env.NODE_ENV === "production",
+    sameSite:
+      req.secure ||
+      req.headers["x-forwarded-proto"] === "https" ||
+      process.env.NODE_ENV === "production"
+        ? "none"
+        : "lax",
     path: "/",
   });
   res.json(

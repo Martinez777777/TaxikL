@@ -2,6 +2,7 @@ import { createPool, type Pool } from "mysql2/promise";
 import type { RowDataPacket } from "mysql2";
 import { GetAdminContentResponse } from "@workspace/api-zod";
 import type { ContentBundle } from "@workspace/api-zod";
+import { defaultContent } from "./default-content";
 import type { SiteStore } from "./site-store";
 
 function createMariaDbPool(): Pool {
@@ -62,11 +63,42 @@ interface SessionRow extends RowDataPacket {
 }
 
 function parseContent(value: string): ContentBundle {
-  return GetAdminContentResponse.parse(JSON.parse(value) as unknown);
+  const parsed = JSON.parse(value) as Partial<ContentBundle>;
+  const merged = {
+    sk: { ...defaultContent.sk, ...(parsed.sk ?? {}) },
+    en: { ...defaultContent.en, ...(parsed.en ?? {}) },
+    de: { ...defaultContent.de, ...(parsed.de ?? {}) },
+    uk: { ...defaultContent.uk, ...(parsed.uk ?? {}) },
+  };
+  return GetAdminContentResponse.parse(merged);
 }
 
 export const mariaDbStore: SiteStore = {
   async initialize(content, initialPasswordHash) {
+    await pool.execute(`
+      CREATE TABLE IF NOT EXISTS site_content (
+        id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+        content LONGTEXT NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+          ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.execute(`
+      CREATE TABLE IF NOT EXISTS site_admin (
+        id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+        password_hash VARCHAR(255) NOT NULL,
+        password_change_required TINYINT(1) NOT NULL DEFAULT 1,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+          ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    await pool.execute(`
+      CREATE TABLE IF NOT EXISTS site_admin_sessions (
+        token_hash CHAR(64) NOT NULL PRIMARY KEY,
+        expires_at DATETIME NOT NULL,
+        INDEX idx_site_admin_sessions_expiry (expires_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
     await pool.execute(
       "INSERT IGNORE INTO site_content (id, content) VALUES (1, ?)",
       [JSON.stringify(content)],
